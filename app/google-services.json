@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "395129475707",
+    "project_id": "glucomed-ae150",
+    "storage_bucket": "glucomed-ae150.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:395129475707:android:4b93be17518518860d48de",
+        "android_client_info": {
+          "package_name": "com.group2.glucomed"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTJvXffZBnc6Q8cBXt8HvcYXTGXm8c4vo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
