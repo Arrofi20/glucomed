@@ -3,45 +3,46 @@ package com.group2.glucomed
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.*
+import androidx.lifecycle.lifecycleScope
+import com.group2.glucomed.ui.navigation.GlucoMedNavHost
 import com.group2.glucomed.ui.theme.GlucoMedTheme
+import com.group2.glucomed.ui.viewmodel.*
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val app = application as GlucoMedApp
+
+        val authVm = AutentikasiViewModel(app.authRepo, app.preferensi)
+        val pasienVm = PasienViewModel(app.pasienRepo, app.aturanRepo)
+        val pakarVm = PakarViewModel(app.aturanRepo, app.preferensi)
+        val pengaturanVm = PengaturanViewModel(app.aturanRepo, app.cadanganRepo, app.preferensi)
+
+        lifecycleScope.launch {
+            app.aturanRepo.inisialisasiAturanBawaanJikaKosong()
+            pengaturanVm.muatStatusLokal()
+        }
+
         setContent {
+            var startDest by remember { mutableStateOf<String?>(null) }
+
+            LaunchedEffect(Unit) {
+                startDest = authVm.pulihkanSesiAwal()
+            }
+
             GlucoMedTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
+                startDest?.let { initialRoute ->
+                    GlucoMedNavHost(
+                        authVm = authVm,
+                        pasienVm = pasienVm,
+                        pakarVm = pakarVm,
+                        pengaturanVm = pengaturanVm,
+                        startDestination = initialRoute
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    GlucoMedTheme {
-        Greeting("Android")
     }
 }
