@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,27 +14,34 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.group2.glucomed.data.local.entity.*
@@ -41,8 +49,18 @@ import com.group2.glucomed.domain.cdss.MesinAturanKlinis
 import com.group2.glucomed.domain.model.*
 import com.group2.glucomed.ui.theme.*
 import com.group2.glucomed.ui.viewmodel.*
+import com.group2.glucomed.R
 import java.text.SimpleDateFormat
 import java.util.*
+
+private val BgLayarPrototipe = Color(0xFFF8FAFC)
+private val TeksUtamaGelap = Color(0xFF0F172A)
+private val TeksSekunder = Color(0xFF475569)
+private val GarisKartu = Color(0xFFE2E8F0)
+private val PermukaanAmber = Color(0xFFFEF3C7)
+private val TeksAmberGelap = Color(0xFF92400E)
+private val PermukaanSukses = Color(0xFFF0FDF4)
+private val TeksSukses = Color(0xFF15803D)
 
 @Composable
 fun KolektorEventUi(
@@ -64,9 +82,9 @@ fun KolektorEventUi(
 fun BannerGalatInline(pesanError: String?) {
     if (!pesanError.isNullOrBlank()) {
         Surface(
-            color = Color(0xFFFEF2F2),
-            border = BorderStroke(1.dp, Color(0xFFFECACA)),
-            shape = RoundedCornerShape(10.dp),
+            color = MerahKritis.copy(alpha = 0.08f),
+            border = BorderStroke(1.dp, MerahKritis.copy(alpha = 0.3f)),
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
         ) {
             Row(
@@ -74,8 +92,8 @@ fun BannerGalatInline(pesanError: String?) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MerahKritis)
-                Text(pesanError, color = MerahKritis, style = MaterialTheme.typography.bodySmall)
+                Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MerahKritis, modifier = Modifier.size(18.dp))
+                Text(pesanError, color = MerahKritis, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -91,21 +109,46 @@ fun DialogCadanganDanPembaruan(
     state.paketPembaruanTersedia?.let { paket ->
         AlertDialog(
             onDismissRequest = { pengaturanVm.tundaPembaruanAturan() },
-            title = { Text("Pembaruan Aturan Klinis (${paket.versi})", fontWeight = FontWeight.Bold) },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(color = TealMedisContainer, shape = RoundedCornerShape(999.dp)) {
+                        Text(
+                            "PEMBARUAN PEDOMAN • ${paket.versi}",
+                            color = TealMedisPrimary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                    Text("Pembaruan Aturan Klinis", fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
+                }
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(paket.catatanPerubahan, style = MaterialTheme.typography.bodyMedium)
-                    Text("Sumber: ${paket.sumberPedoman}", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(paket.catatanPerubahan, style = MaterialTheme.typography.bodyMedium, color = TeksSekunder)
+                    Surface(color = BgLayarPrototipe, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            "Sumber: ${paket.sumberPedoman}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TeksSekunder,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
                 }
             },
             confirmButton = {
-                Button(onClick = { pengaturanVm.terapkanPembaruanAturan() }) {
+                Button(
+                    onClick = { pengaturanVm.terapkanPembaruanAturan() },
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary)
+                ) {
                     Text("Terapkan Sekarang")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pengaturanVm.tundaPembaruanAturan() }) {
-                    Text("Nanti")
+                    Text("Nanti", color = TeksSekunder)
                 }
             }
         )
@@ -114,10 +157,15 @@ fun DialogCadanganDanPembaruan(
     state.dialogPenolakanPeran?.let { alasan ->
         AlertDialog(
             onDismissRequest = { pengaturanVm.tutupDialogCadangan() },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
             title = { Text("Pemulihan Ditolak (Isolasi Peran)", color = MerahKritis, fontWeight = FontWeight.Bold) },
-            text = { Text(alasan) },
+            text = { Text(alasan, color = TeksSekunder) },
             confirmButton = {
-                Button(onClick = { pengaturanVm.tutupDialogCadangan() }) {
+                Button(
+                    onClick = { pengaturanVm.tutupDialogCadangan() },
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary)
+                ) {
                     Text("Mengerti")
                 }
             }
@@ -127,22 +175,28 @@ fun DialogCadanganDanPembaruan(
     state.dialogKonfirmasiAlihStr?.let { info ->
         AlertDialog(
             onDismissRequest = { pengaturanVm.tutupDialogCadangan() },
-            title = { Text("Perbedaan Identitas STR Dokter", fontWeight = FontWeight.Bold) },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Perbedaan Identitas STR Dokter", fontWeight = FontWeight.Bold, color = TeksUtamaGelap) },
             text = {
                 Text(
                     "Berkas cadangan ini dibuat oleh ${info.namaPemilikAsal} (STR: ${info.strPemilikAsal}) " +
                             "dan berisi ${info.jumlahPasien} data pasien.\n\n" +
-                            "Apakah Anda yakin ingin memulihkan dan mengalihkan kepemilikan data pasien tersebut ke akun STR Anda?"
+                            "Apakah Anda yakin ingin memulihkan dan mengalihkan kepemilikan data pasien tersebut ke akun STR Anda?",
+                    color = TeksSekunder
                 )
             },
             confirmButton = {
-                Button(onClick = { pengaturanVm.konfirmasiAlihKepemilikanStr(akunAktif) }) {
+                Button(
+                    onClick = { pengaturanVm.konfirmasiAlihKepemilikanStr(akunAktif) },
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary)
+                ) {
                     Text("Ya, Alihkan & Pulihkan")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pengaturanVm.tutupDialogCadangan() }) {
-                    Text("Batal")
+                    Text("Batal", color = TeksSekunder)
                 }
             }
         )
@@ -181,78 +235,163 @@ fun LayarLogin(
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(TealMedisContainer.copy(alpha = 0.55f), Color.White, Color.White)
+                    )
+                )
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Surface(
-                color = TealMedisContainer,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.size(56.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.MonitorHeart, contentDescription = null, tint = TealMedisPrimary, modifier = Modifier.size(32.dp))
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Text("GlucoMed", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = TealMedisPrimary)
-            Text("Kendali Utuh, Pasien Terjaga.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF475569))
-            Spacer(Modifier.height(20.dp))
-
-            BannerGalatInline(errorAuth ?: errorPengaturan)
-
-            OutlinedTextField(
-                value = identitas,
-                onValueChange = { identitas = it; viewModel.bersihkanError() },
-                label = { Text("Nomor STR / Kode Aktivasi") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = kataSandi,
-                onValueChange = { kataSandi = it; viewModel.bersihkanError() },
-                label = { Text("Kata Sandi") },
-                singleLine = true,
-                visualTransformation = if (sandiTerlihat) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { sandiTerlihat = !sandiTerlihat }) {
+                Surface(
+                    color = TealMedisPrimary,
+                    shape = RoundedCornerShape(20.dp),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(64.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (sandiTerlihat) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = "Tampilkan/Sembunyikan Sandi"
+                            painter = painterResource(R.drawable.teal_medical_notebook_icon),
+                            contentDescription = "Logo GlucoMed",
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(40.dp)
                         )
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(20.dp))
-            Button(
-                enabled = identitas.isNotBlank() && kataSandi.isNotBlank(),
-                onClick = { viewModel.loginTerpadu(identitas, kataSandi) },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "GlucoMed",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = TeksUtamaGelap
+                )
+                Text(
+                    "Pendukung Keputusan Klinis Diabetes",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TeksSekunder
+                )
+                Spacer(Modifier.height(10.dp))
+                Surface(
+                    color = PermukaanSukses,
+                    border = BorderStroke(1.dp, TeksSukses.copy(alpha = 0.25f)),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(TeksSukses))
+                        Text(
+                            "Kendali Utuh, Pasien Terjaga",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TeksSukses
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Masuk", fontWeight = FontWeight.SemiBold)
+                BannerGalatInline(errorAuth ?: errorPengaturan)
+
+                OutlinedTextField(
+                    value = identitas,
+                    onValueChange = { identitas = it; viewModel.bersihkanError() },
+                    label = { Text("Nomor STR / Kode Aktivasi") },
+                    placeholder = { Text("No. STR Dokter atau Kode Pakar") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = kataSandi,
+                    onValueChange = { kataSandi = it; viewModel.bersihkanError() },
+                    label = { Text("Kata Sandi") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    visualTransformation = if (sandiTerlihat) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { sandiTerlihat = !sandiTerlihat }) {
+                            Icon(
+                                imageVector = if (sandiTerlihat) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = "Tampilkan/Sembunyikan Sandi",
+                                tint = TeksSekunder
+                            )
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Button(
+                    enabled = identitas.isNotBlank() && kataSandi.isNotBlank(),
+                    onClick = { viewModel.loginTerpadu(identitas, kataSandi) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text("Masuk", fontWeight = FontWeight.Bold)
+                }
+
+                TextButton(onClick = onKeLupaSandi, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Lupa Kata Sandi?", color = TealMedisPrimary, fontWeight = FontWeight.SemiBold)
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onKeLupaSandi, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Lupa Kata Sandi?")
-            }
-            TextButton(onClick = onKeRegistrasi, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Belum memiliki akun? Daftar Sekarang")
-            }
-            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-            OutlinedButton(
-                onClick = { tampilModalRestore = true },
-                modifier = Modifier.fillMaxWidth()
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Pulihkan Data dari Cadangan (.json)")
+                HorizontalDivider(color = GarisKartu)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Belum memiliki akun? ", style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
+                    Text(
+                        "Daftar Sekarang",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = TealMedisPrimary,
+                        modifier = Modifier.clickable { onKeRegistrasi() }
+                    )
+                }
+                Surface(
+                    color = TealMedisContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.clickable { tampilModalRestore = true }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.Restore, contentDescription = null, tint = TealMedisPrimary, modifier = Modifier.size(18.dp))
+                        Text(
+                            "Pulihkan Data dari Cadangan (.json)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TealMedisPrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
     }
@@ -260,18 +399,26 @@ fun LayarLogin(
     if (tampilModalRestore) {
         AlertDialog(
             onDismissRequest = { tampilModalRestore = false },
-            title = { Text("Pulihkan Cadangan Lokal", fontWeight = FontWeight.Bold) },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Pulihkan Cadangan Lokal", fontWeight = FontWeight.Bold, color = TeksUtamaGelap) },
             text = {
-                Text("Pilih berkas cadangan .json GlucoMed dari penyimpanan perangkat Anda untuk memulihkan akun dan data pasien offline.")
+                Text(
+                    "Pilih berkas cadangan .json GlucoMed dari penyimpanan perangkat Anda untuk memulihkan akun dan data pasien offline.",
+                    color = TeksSekunder
+                )
             },
             confirmButton = {
-                Button(onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }) {
+                Button(
+                    onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) },
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary)
+                ) {
                     Text("Pilih Berkas .json")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { tampilModalRestore = false }) {
-                    Text("Batal")
+                    Text("Batal", color = TeksSekunder)
                 }
             }
         )
@@ -301,98 +448,136 @@ fun LayarRegistrasi(
     val snackbarHostState = remember { SnackbarHostState() }
     KolektorEventUi(viewModel, snackbarHostState, onNavigasi)
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        topBar = { TopBarPrototipe(judul = "Registrasi Akun", teksKiri = "← Kembali", onKiri = onKembali) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            TextButton(onClick = onKembali) { Text("← Kembali ke Login") }
-            Text("Registrasi Akun Lokal", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-
-            TabRow(selectedTabIndex = tabIndex) {
-                Tab(selected = tabIndex == 0, onClick = { tabIndex = 0; viewModel.bersihkanError() }, text = { Text("Dokter") })
-                Tab(selected = tabIndex == 1, onClick = { tabIndex = 1; viewModel.bersihkanError() }, text = { Text("Pakar") })
-            }
-            Spacer(Modifier.height(12.dp))
+            SegmentedRoleSwitch(
+                selectedIndex = tabIndex,
+                labels = listOf("Dokter", "Pakar"),
+                onSelect = { tabIndex = it; viewModel.bersihkanError() }
+            )
 
             BannerGalatInline(errorAuth)
 
-            OutlinedTextField(value = nama, onValueChange = { nama = it }, label = { Text("Nama Lengkap") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                value = nama,
+                onValueChange = { nama = it },
+                label = { Text("Nama Lengkap") },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                modifier = Modifier.fillMaxWidth()
+            )
             if (tabIndex == 0) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = gelar, onValueChange = { gelar = it }, label = { Text("Gelar (mis. Sp.PD)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = gelar,
+                    onValueChange = { gelar = it },
+                    label = { Text("Gelar (mis. Sp.PD)") },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = identitas,
                 onValueChange = { identitas = it },
                 label = { Text(if (tabIndex == 0) "Nomor STR (Wajib)" else "Kode Aktivasi Tim (Unik)") },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = sandi,
-                onValueChange = { sandi = it },
-                label = { Text("Kata Sandi (Min. 6 Karakter)") },
-                visualTransformation = if (sandiTerlihat) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { sandiTerlihat = !sandiTerlihat }) {
-                        Icon(if (sandiTerlihat) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = null)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = pin,
-                onValueChange = { if (it.length <= 6) pin = it.filter(Char::isDigit) },
-                label = { Text("PIN Keamanan (6 Digit)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = sandi,
+                    onValueChange = { sandi = it },
+                    label = { Text("Kata Sandi (≥6)") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    visualTransformation = if (sandiTerlihat) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { sandiTerlihat = !sandiTerlihat }) {
+                            Icon(
+                                if (sandiTerlihat) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = null,
+                                tint = TeksSekunder
+                            )
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    modifier = Modifier.weight(1.3f)
+                )
+                OutlinedTextField(
+                    value = pin,
+                    onValueChange = { if (it.length <= 6) pin = it.filter(Char::isDigit) },
+                    label = { Text("PIN (6 Digit)") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    visualTransformation = PasswordVisualTransformation(),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
             Surface(
-                color = TealMedisContainer.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(10.dp),
+                color = PermukaanAmber.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, AmberPerhatian.copy(alpha = 0.35f)),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Checkbox(checked = setujuDisclaimer, onCheckedChange = { setujuDisclaimer = it })
+                    Checkbox(
+                        checked = setujuDisclaimer,
+                        onCheckedChange = { setujuDisclaimer = it },
+                        colors = CheckboxDefaults.colors(checkedColor = TealMedisPrimary)
+                    )
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "Saya telah membaca dan menyetujui Disclaimer Penggunaan Klinis GlucoMed.",
-                            style = MaterialTheme.typography.bodySmall
+                            "Disclaimer Penggunaan Klinis",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = TeksAmberGelap
+                        )
+                        Text(
+                            "Saya telah membaca dan menyetujui ketentuan CDSS GlucoMed.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TeksUtamaGelap
                         )
                         Text(
                             "Baca naskah lengkap disclaimer →",
                             color = TealMedisPrimary,
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.clickable { tampilModalDisclaimer = true }
+                            modifier = Modifier.padding(top = 2.dp).clickable { tampilModalDisclaimer = true }
                         )
                     }
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(4.dp))
             Button(
                 enabled = setujuDisclaimer && pin.length == 6 && nama.isNotBlank() && identitas.isNotBlank() && sandi.length >= 6,
                 onClick = {
                     if (tabIndex == 0) viewModel.registrasiDokter(nama, gelar, identitas, sandi, pin)
                     else viewModel.registrasiPakar(nama, identitas, sandi, pin)
                 },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text(if (tabIndex == 0) "Daftar Akun Dokter" else "Daftar Akun Pakar")
+                Text(if (tabIndex == 0) "Daftar Akun Dokter" else "Daftar Akun Pakar", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -400,7 +585,9 @@ fun LayarRegistrasi(
     if (tampilModalDisclaimer) {
         AlertDialog(
             onDismissRequest = { tampilModalDisclaimer = false },
-            title = { Text("Disclaimer Penggunaan Klinis GlucoMed", fontWeight = FontWeight.Bold) },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Disclaimer Penggunaan Klinis GlucoMed", fontWeight = FontWeight.Bold, color = TeksUtamaGelap) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -408,23 +595,26 @@ fun LayarRegistrasi(
                 ) {
                     Text(
                         "1. GlucoMed adalah sistem pendukung keputusan klinis (CDSS) pasif berbasis aturan pedoman nasional (PNPK DM & PERKENI) untuk membantu tenaga medis memantau parameter glikemik dan keselamatan terapi.",
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TeksSekunder
                     )
                     Text(
                         "2. Sistem ini tidak menggantikan penilaian klinis profesional dokter, anamnesis langsung, maupun pemeriksaan fisik pasien.",
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TeksSekunder
                     )
                     Text(
                         "3. Seluruh data rekam medis pasien disimpan secara lokal (offline-first) di perangkat ini dan menjadi tanggung jawab penuh pemegang akun STR.",
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TeksSekunder
                     )
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    setujuDisclaimer = true
-                    tampilModalDisclaimer = false
-                }) {
+                Button(
+                    onClick = { setujuDisclaimer = true; tampilModalDisclaimer = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary)
+                ) {
                     Text("Setujui & Tutup")
                 }
             }
@@ -446,35 +636,63 @@ fun LayarBukaKunciPin(
     val snackbarHostState = remember { SnackbarHostState() }
     KolektorEventUi(viewModel, snackbarHostState, onNavigasi)
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(TealMedisContainer.copy(alpha = 0.35f), Color.White)))
+                .padding(padding)
+                .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(Icons.Default.Lock, contentDescription = null, tint = TealMedisPrimary, modifier = Modifier.size(48.dp))
-            Spacer(Modifier.height(12.dp))
-            Text("Sesi Terkunci", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Masukkan 6 digit PIN keamanan lokal Anda.", style = MaterialTheme.typography.bodyMedium)
+            Surface(
+                color = TealMedisContainer,
+                border = BorderStroke(1.dp, TealMedisPrimary.copy(alpha = 0.25f)),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.size(64.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = TealMedisPrimary, modifier = Modifier.size(30.dp))
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("Sesi Terkunci", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
+            Text(
+                "Masukkan 6 digit PIN keamanan lokal untuk membuka kembali GlucoMed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TeksSekunder,
+                textAlign = TextAlign.Center
+            )
             Spacer(Modifier.height(16.dp))
             BannerGalatInline(errorAuth)
             OutlinedTextField(
                 value = pin,
                 onValueChange = { if (it.length <= 6) { pin = it.filter(Char::isDigit); viewModel.bersihkanError() } },
                 label = { Text("PIN 6 Digit") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 visualTransformation = PasswordVisualTransformation(),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             Button(
                 enabled = pin.length == 6,
                 onClick = { viewModel.bukaKunciPin(pin) },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text("Buka Kunci")
+                Text("Buka Kunci", fontWeight = FontWeight.Bold)
             }
-            TextButton(onClick = onKeLupaSandi) { Text("Lupa Kata Sandi?") }
+            TextButton(onClick = onKeLupaSandi) {
+                Text("Lupa Kata Sandi?", color = TealMedisPrimary, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
@@ -493,42 +711,74 @@ fun LayarLupaKataSandi(
     val snackbarHostState = remember { SnackbarHostState() }
     KolektorEventUi(viewModel, snackbarHostState, onNavigasi)
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
-            TextButton(onClick = onKembali) { Text("← Kembali") }
-            Text("Atur Ulang Kata Sandi (Offline)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        topBar = { TopBarPrototipe(judul = "Atur Ulang Kata Sandi", teksKiri = "← Login", onKiri = onKembali) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                color = BiruInformasi.copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, BiruInformasi.copy(alpha = 0.25f)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "Verifikasi Offline: Masukkan Nomor STR / Kode Aktivasi beserta PIN 6 digit lokal untuk mengatur kata sandi baru.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TeksUtamaGelap,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
             BannerGalatInline(errorAuth)
-            OutlinedTextField(value = identitas, onValueChange = { identitas = it }, label = { Text("Nomor STR / Kode Aktivasi") }, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = identitas,
+                onValueChange = { identitas = it },
+                label = { Text("Nomor STR / Kode Aktivasi") },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                modifier = Modifier.fillMaxWidth()
+            )
             OutlinedTextField(
                 value = pin,
                 onValueChange = { if (it.length <= 6) pin = it.filter(Char::isDigit) },
                 label = { Text("PIN Keamanan (6 Digit)") },
+                shape = RoundedCornerShape(14.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 visualTransformation = PasswordVisualTransformation(),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = sandiBaru,
                 onValueChange = { sandiBaru = it },
                 label = { Text("Kata Sandi Baru (Min. 6 Karakter)") },
+                shape = RoundedCornerShape(14.dp),
                 visualTransformation = if (sandiTerlihat) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(onClick = { sandiTerlihat = !sandiTerlihat }) {
                         Icon(if (sandiTerlihat) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = null)
                     }
                 },
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(6.dp))
             Button(
                 enabled = identitas.isNotBlank() && pin.length == 6 && sandiBaru.length >= 6,
                 onClick = { viewModel.aturUlangKataSandi(identitas, pin, sandiBaru) },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text("Simpan Kata Sandi Baru")
+                Text("Simpan Kata Sandi Baru", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -548,40 +798,69 @@ fun LayarBerandaDokter(
     val pengaturanState by pengaturanVm.uiState.collectAsState()
     LaunchedEffect(Unit) { pengaturanVm.periksaPembaruanAturan() }
 
-    Scaffold { padding ->
+    Scaffold(containerColor = BgLayarPrototipe) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                "Selamat Bertugas,\n${dokter?.namaLengkap ?: "Dokter"} ${dokter?.gelar ?: ""}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = TealMedisPrimary
-            )
-            Surface(color = TealMedisContainer, shape = RoundedCornerShape(10.dp)) {
+            HeaderBerandaMelengkung(
+                sapaan = "Selamat Bertugas,",
+                judul = "${dokter?.namaLengkap ?: "Dokter"} ${dokter?.gelar ?: ""}".trim(),
+                warnaLatar = TealMedisPrimary,
+                aksiKanan = {
+                    IconButton(
+                        onClick = onKePengaturan,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f))
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = "Pengaturan", tint = Color.White)
+                    }
+                }
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    KartuMetrikHeader("STR", dokter?.identitasLogin ?: "-", Modifier.weight(1.2f))
+                    KartuMetrikHeader("Aturan", pengaturanState.versiAturanLokal, Modifier.weight(1f))
+                }
+            }
+
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    "No. STR: ${dokter?.identitasLogin ?: "-"} • Aturan Lokal: ${pengaturanState.versiAturanLokal}",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TealMedisPrimary
+                    "MENU KLINIS DOKTER",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = TeksSekunder,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
-            }
-            Spacer(Modifier.height(4.dp))
-            Button(onClick = onKeDaftarPasien, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                Icon(Icons.Default.People, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Buka Daftar Pasien")
-            }
-            OutlinedButton(onClick = onKeLihatAturan, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Icon(Icons.Default.MenuBook, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Lihat Pedoman & Aturan Aktif")
-            }
-            OutlinedButton(onClick = onKePengaturan, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Icon(Icons.Default.Settings, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Pengaturan & Cadangan Lokal")
+
+                KartuMenuBeranda(
+                    ikon = Icons.Default.People,
+                    ikonBg = TealMedisContainer,
+                    ikonTint = TealMedisPrimary,
+                    judul = "Buka Daftar Pasien",
+                    subjudul = "Kelola kunjungan, grafik tren & ekspor PDF",
+                    onClick = onKeDaftarPasien
+                )
+                KartuMenuBeranda(
+                    ikon = Icons.Default.MenuBook,
+                    ikonBg = BiruInformasi.copy(alpha = 0.12f),
+                    ikonTint = BiruInformasi,
+                    judul = "Lihat Pedoman & Aturan Aktif",
+                    subjudul = "Target glikemik & rujukan PNPK / PERKENI",
+                    onClick = onKeLihatAturan
+                )
+                KartuMenuBeranda(
+                    ikon = Icons.Default.Settings,
+                    ikonBg = GarisKartu.copy(alpha = 0.6f),
+                    ikonTint = TeksUtamaGelap,
+                    judul = "Pengaturan & Cadangan Lokal",
+                    subjudul = "Backup/restore SAF (.json), PIN & sesi",
+                    onClick = onKePengaturan
+                )
+
+                Spacer(Modifier.height(2.dp))
+                KartuPrivasiLokal()
             }
         }
     }
@@ -599,35 +878,64 @@ fun LayarBerandaPakar(
     val pengaturanState by pengaturanVm.uiState.collectAsState()
     LaunchedEffect(Unit) { pengaturanVm.muatStatusLokal() }
 
-    Scaffold { padding ->
+    Scaffold(containerColor = BgLayarPrototipe) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                "Mode Kurator Klinis:\n${pakar?.namaLengkap ?: "Pakar"}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = TealMedisPrimary
-            )
-            Surface(color = Color(0xFFFEF3C7), shape = RoundedCornerShape(10.dp)) {
-                Text(
-                    "Isolasi Hak Akses Aktif: Pakar hanya mengelola pedoman & aturan CDSS, tanpa akses ke data rekam medis pasien.",
-                    modifier = Modifier.padding(12.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF92400E)
+            HeaderBerandaMelengkung(
+                sapaan = "Mode Kurator Klinis",
+                judul = pakar?.namaLengkap ?: "Pakar",
+                warnaLatar = TeksUtamaGelap,
+                aksiKanan = {
+                    IconButton(
+                        onClick = onKePengaturan,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.14f))
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = "Pengaturan", tint = Color.White)
+                    }
+                }
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    KartuMetrikHeader("Versi Aturan", pengaturanState.versiAturanLokal, Modifier.weight(1f))
+                    KartuMetrikHeader("Akses", "Kurator CDSS", Modifier.weight(1f))
+                }
+            }
+
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = PermukaanAmber,
+                    border = BorderStroke(1.dp, AmberPerhatian.copy(alpha = 0.35f)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "Isolasi Hak Akses Aktif: Pakar hanya mengelola pedoman & aturan CDSS, tanpa akses ke data rekam medis pasien.",
+                        modifier = Modifier.padding(14.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TeksAmberGelap
+                    )
+                }
+
+                KartuMenuBeranda(
+                    ikon = Icons.Default.Tune,
+                    ikonBg = TealMedisContainer,
+                    ikonTint = TealMedisPrimary,
+                    judul = "Kelola Aturan Klinis",
+                    subjudul = "Target glikemik, logika R1–R11 & golongan obat",
+                    onClick = onKeKelolaAturan
                 )
-            }
-            Text("Versi Aturan Klinis Aktif: ${pengaturanState.versiAturanLokal}", style = MaterialTheme.typography.labelMedium)
-            Button(onClick = onKeKelolaAturan, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                Icon(Icons.Default.Tune, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Kelola Aturan Klinis")
-            }
-            OutlinedButton(onClick = onKePengaturan, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Icon(Icons.Default.Settings, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Pengaturan")
+                KartuMenuBeranda(
+                    ikon = Icons.Default.Settings,
+                    ikonBg = GarisKartu.copy(alpha = 0.6f),
+                    ikonTint = TeksUtamaGelap,
+                    judul = "Pengaturan",
+                    subjudul = "Kunci PIN & manajemen akun lokal",
+                    onClick = onKePengaturan
+                )
             }
         }
     }
@@ -654,9 +962,9 @@ fun LayarDaftarPasien(
         .filter { item ->
             val p = item.pasien
             val cocokTeks = cari.isBlank() ||
-                p.nama.contains(cari, ignoreCase = true) ||
-                p.idPasienOtomatis.contains(cari, ignoreCase = true) ||
-                (p.nomorRmFaskes?.contains(cari, ignoreCase = true) == true)
+                    p.nama.contains(cari, ignoreCase = true) ||
+                    p.idPasienOtomatis.contains(cari, ignoreCase = true) ||
+                    (p.nomorRmFaskes?.contains(cari, ignoreCase = true) == true)
             val cocokTipe = filterTipe == "Semua" || p.tipeDiabetes.equals(filterTipe, ignoreCase = true)
             cocokTeks && cocokTipe
         }
@@ -669,9 +977,11 @@ fun LayarDaftarPasien(
         }
 
     Scaffold(
+        containerColor = BgLayarPrototipe,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onTambahPasien,
+                shape = RoundedCornerShape(18.dp),
                 containerColor = TealMedisPrimary,
                 contentColor = Color.White
             ) {
@@ -679,7 +989,7 @@ fun LayarDaftarPasien(
             }
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
                 NavigationBarItem(
                     selected = false,
                     onClick = onKembali,
@@ -701,32 +1011,42 @@ fun LayarDaftarPasien(
             }
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Daftar Pasien (${tersaring.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                TextButton(onClick = {
-                    urutan = when (urutan) {
-                        "Terbaru" -> "Prioritas Peringatan"
-                        "Prioritas Peringatan" -> "Nama A-Z"
-                        else -> "Terbaru"
+                Text("Daftar Pasien (${tersaring.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
+                Surface(
+                    color = Color.White,
+                    border = BorderStroke(1.dp, GarisKartu),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.clickable {
+                        urutan = when (urutan) {
+                            "Terbaru" -> "Prioritas Peringatan"
+                            "Prioritas Peringatan" -> "Nama A-Z"
+                            else -> "Terbaru"
+                        }
                     }
-                }) {
-                    Icon(Icons.Default.Sort, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(urutan, style = MaterialTheme.typography.labelMedium)
+                ) {
+                    Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Sort, contentDescription = null, modifier = Modifier.size(15.dp), tint = TealMedisPrimary)
+                        Spacer(Modifier.width(4.dp))
+                        Text(urutan, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = TeksUtamaGelap)
+                    }
                 }
             }
+            Spacer(Modifier.height(10.dp))
 
             OutlinedTextField(
                 value = cari,
                 onValueChange = { cari = it },
-                label = { Text("Cari Nama, ID-000001, atau No. RM") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                placeholder = { Text("Cari Nama, ID-000001, atau No. RM") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TeksSekunder) },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -739,18 +1059,32 @@ fun LayarDaftarPasien(
                     FilterChip(
                         selected = filterTipe == tipe,
                         onClick = { filterTipe = tipe },
-                        label = { Text(tipe, style = MaterialTheme.typography.labelSmall) }
+                        label = { Text(tipe, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = TealMedisPrimary,
+                            selectedLabelColor = Color.White,
+                            containerColor = Color.White
+                        )
                     )
                 }
             }
             Spacer(Modifier.height(10.dp))
 
             if (tersaring.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Belum ada data pasien yang sesuai.", color = Color.Gray)
+                Surface(
+                    color = Color.White,
+                    border = BorderStroke(1.dp, GarisKartu),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                ) {
+                    Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.PersonAddAlt1, contentDescription = null, tint = TealMedisPrimary, modifier = Modifier.size(36.dp))
+                        Text("Belum ada data pasien yang sesuai.", fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
+                        Text("Tekan tombol + di pojok kanan bawah untuk menambahkan pasien.", style = MaterialTheme.typography.bodySmall, color = TeksSekunder, textAlign = TextAlign.Center)
+                    }
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(tersaring) { kartu ->
                         val p = kartu.pasien
                         val topAlert = kartu.peringatan.firstOrNull()
@@ -758,38 +1092,47 @@ fun LayarDaftarPasien(
                             TingkatPrioritas.KRITIS -> MerahKritis
                             TingkatPrioritas.PERHATIAN -> AmberPerhatian
                             TingkatPrioritas.INFORMASI -> BiruInformasi
-                            null -> Color(0xFF16A34A)
+                            null -> TeksSukses
                         }
                         val badgeLabel = when (topAlert?.tingkatPrioritas) {
-                            TingkatPrioritas.KRITIS -> "${kartu.peringatan.size} Peringatan (KRITIS)"
-                            TingkatPrioritas.PERHATIAN -> "${kartu.peringatan.size} Peringatan (PERHATIAN)"
-                            TingkatPrioritas.INFORMASI -> "${kartu.peringatan.size} Info Target"
-                            null -> if (kartu.jumlahKunjungan == 0) "Belum Ada Kunjungan" else "Terkendali"
+                            TingkatPrioritas.KRITIS -> "${kartu.peringatan.size} Kritis"
+                            TingkatPrioritas.PERHATIAN -> "${kartu.peringatan.size} Perhatian"
+                            TingkatPrioritas.INFORMASI -> "${kartu.peringatan.size} Info"
+                            null -> if (kartu.jumlahKunjungan == 0) "Belum Ada Kunjungan" else "Sesuai Target"
                         }
 
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable { onPilihPasien(p.id) },
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        Surface(
+                            color = Color.White,
+                            border = BorderStroke(1.dp, GarisKartu),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth().clickable { onPilihPasien(p.id) }
                         ) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(p.nama, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                    Surface(color = badgeColor.copy(alpha = 0.14f), shape = RoundedCornerShape(6.dp)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(p.nama, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = TeksUtamaGelap)
                                         Text(
-                                            badgeLabel,
-                                            color = badgeColor,
+                                            "${p.idPasienOtomatis}${p.nomorRmFaskes?.let { " • RM $it" } ?: ""} • ${p.jenisKelamin}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = TeksSekunder
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    BadgePrioritasKlinis(teks = badgeLabel, warna = badgeColor)
+                                }
+                                HorizontalDivider(color = GarisKartu.copy(alpha = 0.6f))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(color = TealMedisContainer, shape = RoundedCornerShape(8.dp)) {
+                                        Text(
+                                            p.tipeDiabetes,
                                             style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = TealMedisPrimary,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
+                                    Text("${kartu.jumlahKunjungan} kunjungan →", style = MaterialTheme.typography.labelSmall, color = TeksSekunder)
                                 }
-                                Text(
-                                    "${p.idPasienOtomatis} • ${p.tipeDiabetes} • ${kartu.jumlahKunjungan} Kunjungan",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF475569)
-                                )
                             }
                         }
                     }
@@ -849,7 +1192,17 @@ fun LayarFormPasien(
 
     val fmtTanggal = remember { SimpleDateFormat("dd MMMM yyyy", Locale("id", "ID")) }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        topBar = {
+            TopBarPrototipe(
+                judul = if (idPasienEdit == null) "Tambah Pasien Baru" else "Ubah Profil Pasien",
+                teksKiri = "← Batal",
+                onKiri = onKembali
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -858,26 +1211,23 @@ fun LayarFormPasien(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                if (idPasienEdit == null) "Tambah Pasien Baru" else "Ubah Profil Pasien",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
             OutlinedTextField(
                 value = noRm,
                 onValueChange = { noRm = it },
                 label = { Text("No. RM Faskes (Opsional)") },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = nama,
                 onValueChange = { nama = it },
                 label = { Text("Nama Lengkap Pasien *") },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Pemilih Tanggal Lahir
             OutlinedButton(
                 onClick = {
                     val cal = Calendar.getInstance().apply { timeInMillis = tanggalLahirMillis }
@@ -892,55 +1242,62 @@ fun LayarFormPasien(
                         cal.get(Calendar.DAY_OF_MONTH)
                     ).show()
                 },
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = TeksUtamaGelap),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
-                Icon(Icons.Default.CalendarToday, contentDescription = null)
+                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = TealMedisPrimary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Tanggal Lahir: ${fmtTanggal.format(Date(tanggalLahirMillis))}")
             }
 
-            // Jenis Kelamin Segmented
-            Text("Jenis Kelamin", style = MaterialTheme.typography.labelMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Laki-laki", "Perempuan").forEach { jk ->
-                    FilterChip(
-                        selected = kelamin == jk,
-                        onClick = { kelamin = jk },
-                        label = { Text(jk) }
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Jenis Kelamin", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = TeksSekunder)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Laki-laki", "Perempuan").forEach { jk ->
+                        FilterChip(
+                            selected = kelamin == jk,
+                            onClick = { kelamin = jk },
+                            label = { Text(jk) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = TealMedisPrimary,
+                                selectedLabelColor = Color.White,
+                                containerColor = Color.White
+                            )
+                        )
+                    }
                 }
             }
 
-            // Dropdown Tipe Diabetes (5 Kategori)
             ExposedDropdownMenuBox(expanded = expandTipe, onExpandedChange = { expandTipe = !expandTipe }) {
                 OutlinedTextField(
                     value = tipeDm,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Kategori / Tipe Diabetes") },
+                    shape = RoundedCornerShape(14.dp),
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandTipe) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                     modifier = Modifier.menuAnchor().fillMaxWidth()
                 )
                 ExposedDropdownMenu(expanded = expandTipe, onDismissRequest = { expandTipe = false }) {
                     TipeDiabetes.entries.forEach { item ->
                         DropdownMenuItem(
                             text = { Text(item.label) },
-                            onClick = {
-                                tipeDm = item.label
-                                expandTipe = false
-                            }
+                            onClick = { tipeDm = item.label; expandTipe = false }
                         )
                     }
                 }
             }
 
-            // Pemilih Multi-Obat Alergi dari Master Obat
             ExposedDropdownMenuBox(expanded = expandAlergi, onExpandedChange = { expandAlergi = !expandAlergi }) {
                 OutlinedTextField(
                     value = alergiTerpilih,
                     onValueChange = { alergiTerpilih = it },
                     label = { Text("Daftar Alergi Obat (Pilih atau ketik)") },
+                    shape = RoundedCornerShape(14.dp),
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandAlergi) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                     modifier = Modifier.menuAnchor().fillMaxWidth()
                 )
                 ExposedDropdownMenu(expanded = expandAlergi, onDismissRequest = { expandAlergi = false }) {
@@ -962,7 +1319,7 @@ fun LayarFormPasien(
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Button(
                 enabled = nama.isNotBlank(),
                 onClick = {
@@ -980,11 +1337,12 @@ fun LayarFormPasien(
                     )
                     viewModel.simpanPasien(payload)
                 },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text("Simpan Data Pasien")
+                Text("Simpan Data Pasien", fontWeight = FontWeight.Bold)
             }
-            TextButton(onClick = onKembali, modifier = Modifier.fillMaxWidth()) { Text("← Batal") }
         }
     }
 }
@@ -1030,85 +1388,135 @@ fun LayarRingkasanPasien(
     }
     val fmtTanggal = remember { SimpleDateFormat("dd/MM/yyyy", Locale("id", "ID")) }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        topBar = {
+            Surface(color = Color.White, shadowElevation = 1.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onKembali) { Text("← Pasien", color = TeksSekunder) }
+                    Text(
+                        pasien?.nama ?: "Ringkasan",
+                        fontWeight = FontWeight.Bold,
+                        color = TeksUtamaGelap,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = onUbahPasien) { Text("Ubah", color = TeksUtamaGelap) }
+                        Button(
+                            onClick = {
+                                val namaFile = "Ringkasan_${pasien?.idPasienOtomatis ?: "Pasien"}.pdf"
+                                pdfLauncher.launch(namaFile)
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Text("PDF", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = onKembali) { Text("← Daftar Pasien") }
-                    Row {
-                        TextButton(onClick = onUbahPasien) { Text("Ubah Profil") }
-                        TextButton(onClick = {
-                            val namaFile = "Ringkasan_${pasien?.idPasienOtomatis ?: "Pasien"}.pdf"
-                            pdfLauncher.launch(namaFile)
-                        }) {
-                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Ekspor PDF")
+                Surface(color = Color.White, border = BorderStroke(1.dp, GarisKartu), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${pasien?.idPasienOtomatis ?: ""} • No. RM: ${pasien?.nomorRmFaskes ?: "-"}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = TeksUtamaGelap
+                            )
+                            Surface(color = TealMedisContainer, shape = RoundedCornerShape(8.dp)) {
+                                Text(
+                                    pasien?.tipeDiabetes ?: "-",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TealMedisPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        if (!pasien?.daftarAlergiObat.isNullOrBlank()) {
+                            Text(
+                                "Alergi Obat: ${pasien?.daftarAlergiObat}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MerahKritis,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
-                Text(pasien?.nama ?: "Ringkasan Pasien", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    "${pasien?.idPasienOtomatis ?: ""} • ${pasien?.tipeDiabetes ?: ""} • No. RM: ${pasien?.nomorRmFaskes ?: "-"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF475569)
-                )
-                if (!pasien?.daftarAlergiObat.isNullOrBlank()) {
-                    Text(
-                        "Alergi Obat: ${pasien?.daftarAlergiObat}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MerahKritis,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
             }
 
-            // Kartu Target Glikemik (Standar vs Target Individual)
+            // Kartu Target Glikemik
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = TealMedisContainer.copy(alpha = 0.6f)),
+                Surface(
+                    color = TealMedisContainer.copy(alpha = 0.6f),
+                    border = BorderStroke(1.dp, TealMedisPrimary.copy(alpha = 0.2f)),
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Target Glikemik Berlaku", fontWeight = FontWeight.Bold, color = TealMedisPrimary)
-                            TextButton(onClick = { tampilModalTarget = true }) {
-                                Text(if (targetInd?.aktif == true) "Ubah Target Individual" else "Atur Target Individual")
+                            Surface(
+                                color = Color.White,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.clickable { tampilModalTarget = true }
+                            ) {
+                                Text(
+                                    if (targetInd?.aktif == true) "Ubah" else "Atur",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TeksUtamaGelap,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
                             }
                         }
                         if (targetInd?.aktif == true) {
                             val rentang = if (targetInd.batasBawah != null) "${targetInd.batasBawah} – ${targetInd.batasAtas}" else "< ${targetInd.batasAtas}"
-                            Text(
-                                "Target Individual Aktif: ${targetInd.parameter} ${targetInd.jenisWaktu ?: ""} ($rentang)",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text("Alasan Klinis: ${targetInd.alasanKlinis}", style = MaterialTheme.typography.labelSmall)
+                            Text("Target Individual: ${targetInd.parameter} ${targetInd.jenisWaktu ?: ""} ($rentang)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = TeksUtamaGelap)
+                            Text("Alasan: ${targetInd.alasanKlinis}", style = MaterialTheme.typography.labelSmall, color = TeksSekunder)
                         } else {
-                            Text(
-                                "Menggunakan Target Standar Pedoman Nasional (${pasien?.tipeDiabetes ?: "-"}).",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Text("Menggunakan Target Standar Pedoman Nasional (${pasien?.tipeDiabetes ?: "-"}).", style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
                         }
                     }
                 }
             }
 
-            // Peringatan CDSS Aktif (Accordion Detail & Sumber Pedoman)
+            // Peringatan CDSS Aktif
             item {
-                Text("Peringatan Keputusan Klinis (${uiState.peringatanAktif.size})", fontWeight = FontWeight.Bold)
+                Text("Evaluasi & Peringatan Klinis (${uiState.peringatanAktif.size})", fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
             }
             if (uiState.peringatanAktif.isEmpty()) {
                 item {
-                    Surface(color = Color(0xFFF0FDF4), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        color = PermukaanSukses,
+                        border = BorderStroke(1.dp, TeksSukses.copy(alpha = 0.25f)),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Text(
-                            "✓ Tidak ada peringatan klinis aktif pada kunjungan terakhir.",
-                            color = Color(0xFF15803D),
+                            "✓ Seluruh parameter sesuai target. Tidak ada peringatan klinis aktif.",
+                            color = TeksSukses,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(14.dp)
                         )
                     }
                 }
@@ -1120,30 +1528,23 @@ fun LayarRingkasanPasien(
                         TingkatPrioritas.PERHATIAN -> AmberPerhatian
                         TingkatPrioritas.INFORMASI -> BiruInformasi
                     }
-                    Card(
-                        border = BorderStroke(1.dp, warna.copy(alpha = 0.4f)),
-                        colors = CardDefaults.cardColors(containerColor = warna.copy(alpha = 0.06f)),
+                    Surface(
+                        border = BorderStroke(1.dp, warna.copy(alpha = 0.35f)),
+                        color = warna.copy(alpha = 0.06f),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
                     ) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(
-                                    "[${peringatan.tingkatPrioritas.name}] ${peringatan.namaPeringatan}",
-                                    color = warna,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(
-                                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                    contentDescription = null,
-                                    tint = warna
-                                )
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(peringatan.namaPeringatan, color = TeksUtamaGelap, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Spacer(Modifier.width(8.dp))
+                                BadgePrioritasKlinis(teks = peringatan.tingkatPrioritas.name, warna = warna)
                             }
-                            Text(peringatan.ringkasan, style = MaterialTheme.typography.bodySmall)
+                            Text(peringatan.ringkasan, style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
                             AnimatedVisibility(visible = expanded) {
                                 Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(peringatan.detailKlinis, style = MaterialTheme.typography.bodySmall)
-                                    Text("Sumber: ${peringatan.sumberPedoman}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(peringatan.detailKlinis, style = MaterialTheme.typography.bodySmall, color = TeksUtamaGelap)
+                                    Text("Sumber: ${peringatan.sumberPedoman}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = TeksSekunder)
                                 }
                             }
                         }
@@ -1153,18 +1554,17 @@ fun LayarRingkasanPasien(
 
             // Grafik Tren Glukosa Kapiler & HbA1c
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text("Grafik Tren Pemeriksaan", fontWeight = FontWeight.Bold)
-                        TabRow(selectedTabIndex = tabGrafik) {
-                            Tab(selected = tabGrafik == 0, onClick = { tabGrafik = 0 }, text = { Text("Glukosa (mg/dL)") })
-                            Tab(selected = tabGrafik == 1, onClick = { tabGrafik = 1 }, text = { Text("HbA1c (%)") })
+                Surface(color = Color.White, border = BorderStroke(1.dp, GarisKartu), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Grafik Tren Klinis", fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
+                            SegmentedRoleSwitch(
+                                selectedIndex = tabGrafik,
+                                labels = listOf("Glukosa", "HbA1c"),
+                                onSelect = { tabGrafik = it },
+                                modifier = Modifier.width(170.dp)
+                            )
                         }
-                        Spacer(Modifier.height(10.dp))
                         val titikData = if (tabGrafik == 0) {
                             uiState.riwayatKunjungan.map { fmtTanggal.format(Date(it.tanggal)) to it.glukosaKapiler.toFloat() }
                         } else {
@@ -1173,7 +1573,7 @@ fun LayarRingkasanPasien(
                             }
                         }
                         if (titikData.isEmpty()) {
-                            Text("Belum ada data numerik untuk grafik ini.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                            Text("Belum ada data numerik untuk grafik ini.", style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
                         } else {
                             GrafikGarisKlinis(
                                 titik = titikData,
@@ -1187,35 +1587,37 @@ fun LayarRingkasanPasien(
 
             // Tombol Tambah Kunjungan Baru
             item {
-                Button(onClick = onTambahKunjungan, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Button(
+                    onClick = onTambahKunjungan,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Tambah Kunjungan Baru")
+                    Text("Tambah Kunjungan Baru", fontWeight = FontWeight.Bold)
                 }
             }
 
             // Riwayat Kunjungan Kronologis
             item {
-                Text("Riwayat Kunjungan (${uiState.riwayatKunjungan.size})", fontWeight = FontWeight.Bold)
+                Text("Riwayat Kunjungan (${uiState.riwayatKunjungan.size})", fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
             }
             items(uiState.riwayatKunjungan.reversed()) { k ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            "${fmtTanggal.format(Date(k.tanggal))} • ${k.jenisWaktu}: ${k.glukosaKapiler.toInt()} mg/dL",
-                            fontWeight = FontWeight.Bold
-                        )
+                Surface(color = Color.White, border = BorderStroke(1.dp, GarisKartu), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${fmtTanggal.format(Date(k.tanggal))} • ${k.jenisWaktu}", fontWeight = FontWeight.Bold, color = TeksUtamaGelap, style = MaterialTheme.typography.bodyMedium)
+                            Text("${k.glukosaKapiler.toInt()} mg/dL", fontWeight = FontWeight.Bold, color = TealMedisPrimary, style = MaterialTheme.typography.bodyMedium)
+                        }
                         val meta = buildList {
                             k.hba1c?.let { add("HbA1c: $it%") }
                             k.egfr?.let { add("eGFR: ${it.toInt()}") }
                             add("Obat: ${k.statusKelengkapanObat}")
                         }.joinToString(" • ")
-                        Text(meta, style = MaterialTheme.typography.bodySmall, color = Color(0xFF475569))
+                        Text(meta, style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
                         if (k.daftarObatSaatIni.isNotBlank()) {
-                            Text("Terapi: ${k.daftarObatSaatIni}", style = MaterialTheme.typography.bodySmall)
+                            Text("Terapi: ${k.daftarObatSaatIni}", style = MaterialTheme.typography.bodySmall, color = TeksUtamaGelap)
                         }
                     }
                 }
@@ -1232,7 +1634,9 @@ fun LayarRingkasanPasien(
 
         AlertDialog(
             onDismissRequest = { tampilModalTarget = false },
-            title = { Text("Target Individual Pasien", fontWeight = FontWeight.Bold) },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Target Individual Pasien", fontWeight = FontWeight.Bold, color = TeksUtamaGelap) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1240,24 +1644,14 @@ fun LayarRingkasanPasien(
                             FilterChip(
                                 selected = parameter == param,
                                 onClick = { parameter = param },
-                                label = { Text(param) }
+                                label = { Text(param) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TealMedisPrimary, selectedLabelColor = Color.White)
                             )
                         }
                     }
                     if (parameter == "Glukosa") {
-                        OutlinedTextField(
-                            value = jenisWaktu,
-                            onValueChange = { jenisWaktu = it },
-                            label = { Text("Jenis Waktu (mis. Puasa / 2 jam PP)") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = batasBawah,
-                            onValueChange = { batasBawah = it },
-                            label = { Text("Batas Bawah (mg/dL)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        OutlinedTextField(value = jenisWaktu, onValueChange = { jenisWaktu = it }, label = { Text("Jenis Waktu") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = batasBawah, onValueChange = { batasBawah = it }, label = { Text("Batas Bawah (mg/dL)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                     }
                     OutlinedTextField(
                         value = batasAtas,
@@ -1266,17 +1660,13 @@ fun LayarRingkasanPasien(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = alasan,
-                        onValueChange = { alasan = it },
-                        label = { Text("Alasan Klinis Dokter (Wajib)") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    OutlinedTextField(value = alasan, onValueChange = { alasan = it }, label = { Text("Alasan Klinis Dokter (Wajib)") }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
                 Button(
                     enabled = batasAtas.toDoubleOrNull() != null && alasan.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary),
                     onClick = {
                         viewModel.simpanTargetIndividual(
                             pasienId = pasienId,
@@ -1292,23 +1682,16 @@ fun LayarRingkasanPasien(
                         )
                         tampilModalTarget = false
                     }
-                ) {
-                    Text("Simpan Target")
-                }
+                ) { Text("Simpan Target") }
             },
             dismissButton = {
                 Row {
                     if (targetInd?.aktif == true) {
-                        TextButton(onClick = {
-                            viewModel.simpanTargetIndividual(pasienId, null, glinidAktif)
-                            tampilModalTarget = false
-                        }) {
-                            Text("Reset Standar", color = MerahKritis)
+                        TextButton(onClick = { viewModel.simpanTargetIndividual(pasienId, null, glinidAktif); tampilModalTarget = false }) {
+                            Text("Reset", color = MerahKritis)
                         }
                     }
-                    TextButton(onClick = { tampilModalTarget = false }) {
-                        Text("Batal")
-                    }
+                    TextButton(onClick = { tampilModalTarget = false }) { Text("Batal", color = TeksSekunder) }
                 }
             }
         )
@@ -1321,8 +1704,15 @@ fun GrafikGarisKlinis(
     satuan: String,
     warnaGaris: Color
 ) {
-    Column {
-        Canvas(modifier = Modifier.fillMaxWidth().height(150.dp).padding(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(145.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(BgLayarPrototipe)
+                .padding(12.dp)
+        ) {
             val minVal = (titik.minOf { it.second } * 0.9f)
             val maxVal = (titik.maxOf { it.second } * 1.1f).coerceAtLeast(minVal + 1f)
             val stepX = if (titik.size > 1) size.width / (titik.size - 1) else size.width / 2f
@@ -1341,15 +1731,18 @@ fun GrafikGarisKlinis(
                 val x = if (titik.size > 1) idx * stepX else size.width / 2f
                 val ratio = (nilai - minVal) / (maxVal - minVal)
                 val y = size.height - (ratio * size.height)
-                drawCircle(color = warnaGaris, radius = 8f, center = Offset(x, y))
+                drawCircle(color = Color.White, radius = 9f, center = Offset(x, y))
+                drawCircle(color = warnaGaris, radius = 6f, center = Offset(x, y))
             }
         }
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             titik.forEach { (tgl, nilai) ->
-                Text("$tgl: $nilai $satuan", style = MaterialTheme.typography.labelSmall, color = Color(0xFF475569))
+                Surface(color = BgLayarPrototipe, shape = RoundedCornerShape(8.dp)) {
+                    Text("$tgl: $nilai $satuan", style = MaterialTheme.typography.labelSmall, color = TeksSekunder, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                }
             }
         }
     }
@@ -1395,7 +1788,11 @@ fun LayarFormKunjungan(
         MasterObatDiabetes.sembilanGolongan.filter { it.aktifBawaan || (it.id == "glinid" && glinidAktif) }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        topBar = { TopBarPrototipe(judul = "Input Kunjungan", teksKiri = "← Batal", onKiri = onKembali) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -1404,97 +1801,91 @@ fun LayarFormKunjungan(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Input Kunjungan Klinis", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Pasien: ${pasien?.nama ?: "-"} (${pasien?.tipeDiabetes ?: "-"})", style = MaterialTheme.typography.bodySmall)
+            Text("Pasien: ${pasien?.nama ?: "-"} • ${pasien?.tipeDiabetes ?: "-"}", style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
 
             OutlinedTextField(
                 value = glukosa,
                 onValueChange = { glukosa = it },
                 label = { Text("Glukosa Kapiler (mg/dL) *") },
+                shape = RoundedCornerShape(14.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Dropdown Jenis Waktu Glukosa (6 Pilihan) + Indikator Dinilai/Tidak Dinilai Real-Time
             ExposedDropdownMenuBox(expanded = expandWaktu, onExpandedChange = { expandWaktu = !expandWaktu }) {
                 OutlinedTextField(
                     value = jenisWaktu,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Waktu Pengukuran Glukosa") },
+                    shape = RoundedCornerShape(14.dp),
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandWaktu) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                     modifier = Modifier.menuAnchor().fillMaxWidth()
                 )
                 ExposedDropdownMenu(expanded = expandWaktu, onDismissRequest = { expandWaktu = false }) {
                     JenisWaktuGlukosa.entries.forEach { w ->
-                        DropdownMenuItem(
-                            text = { Text(w.label) },
-                            onClick = {
-                                jenisWaktu = w.label
-                                expandWaktu = false
-                            }
-                        )
+                        DropdownMenuItem(text = { Text(w.label) }, onClick = { jenisWaktu = w.label; expandWaktu = false })
                     }
                 }
             }
 
             Surface(
-                color = if (statusWaktu.dinilai) TealMedisContainer else Color(0xFFF1F5F9),
-                shape = RoundedCornerShape(8.dp),
+                color = if (statusWaktu.dinilai) TealMedisContainer else GarisKartu.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     statusWaktu.keteranganTarget,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (statusWaktu.dinilai) TealMedisPrimary else Color(0xFF475569),
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (statusWaktu.dinilai) TealMedisPrimary else TeksSekunder,
                     modifier = Modifier.padding(10.dp)
                 )
             }
 
-            OutlinedTextField(
-                value = hba1c,
-                onValueChange = { hba1c = it },
-                label = { Text("HbA1c (% opsional)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = egfr,
-                onValueChange = { egfr = it },
-                label = { Text("eGFR / LFG (mL/menit/1,73 m² opsional)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = hba1c,
+                    onValueChange = { hba1c = it },
+                    label = { Text("HbA1c (%)") },
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = egfr,
+                    onValueChange = { egfr = it },
+                    label = { Text("eGFR") },
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-            // Dropdown Multi-Pilih 9 Golongan Obat Diabetes
             ExposedDropdownMenuBox(expanded = expandObat, onExpandedChange = { expandObat = !expandObat }) {
                 OutlinedTextField(
                     value = obatTerpilih,
                     onValueChange = { obatTerpilih = it },
                     label = { Text("Terapi Obat Diabetes Saat Ini") },
+                    shape = RoundedCornerShape(14.dp),
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandObat) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                     modifier = Modifier.menuAnchor().fillMaxWidth()
                 )
                 ExposedDropdownMenu(expanded = expandObat, onDismissRequest = { expandObat = false }) {
                     daftarGolonganAktif.forEach { gol ->
-                        Text(
-                            gol.namaGolongan,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TealMedisPrimary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
+                        Text(gol.namaGolongan, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, color = TealMedisPrimary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                         gol.daftarObat.forEach { obat ->
                             val daftarSekarang = obatTerpilih.split(",").map { it.trim() }.filter { it.isNotEmpty() }
                             val sudahAda = daftarSekarang.any { it.equals(obat, ignoreCase = true) }
                             DropdownMenuItem(
                                 text = { Text(if (sudahAda) "✓ $obat" else obat) },
                                 onClick = {
-                                    val diperbarui = if (sudahAda) {
-                                        daftarSekarang.filterNot { it.equals(obat, ignoreCase = true) }
-                                    } else {
-                                        daftarSekarang + obat
-                                    }
+                                    val diperbarui = if (sudahAda) daftarSekarang.filterNot { it.equals(obat, ignoreCase = true) } else daftarSekarang + obat
                                     obatTerpilih = diperbarui.joinToString(", ")
                                 }
                             )
@@ -1503,20 +1894,24 @@ fun LayarFormKunjungan(
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = obatLengkap, onCheckedChange = { obatLengkap = it })
-                Text("Daftar obat pasien sudah terkonfirmasi lengkap", style = MaterialTheme.typography.bodySmall)
+            Surface(color = Color.White, border = BorderStroke(1.dp, GarisKartu), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp)) {
+                    Checkbox(checked = obatLengkap, onCheckedChange = { obatLengkap = it }, colors = CheckboxDefaults.colors(checkedColor = TealMedisPrimary))
+                    Text("Daftar obat pasien sudah terkonfirmasi lengkap", style = MaterialTheme.typography.bodySmall, color = TeksUtamaGelap)
+                }
             }
 
-            // Kondisi Katabolik (Ya / Tidak / Tidak Diketahui)
-            Text("Kondisi Katabolik (Penurunan BB drastis / poliuria berat)", style = MaterialTheme.typography.labelMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KondisiKatabolik.entries.forEach { kond ->
-                    FilterChip(
-                        selected = katabolik == kond.name,
-                        onClick = { katabolik = kond.name },
-                        label = { Text(kond.name.replace("_", " "), style = MaterialTheme.typography.labelSmall) }
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Kondisi Katabolik", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = TeksSekunder)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    KondisiKatabolik.entries.forEach { kond ->
+                        FilterChip(
+                            selected = katabolik == kond.name,
+                            onClick = { katabolik = kond.name },
+                            label = { Text(kond.name.replace("_", " "), style = MaterialTheme.typography.labelSmall) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TealMedisPrimary, selectedLabelColor = Color.White, containerColor = Color.White)
+                        )
+                    }
                 }
             }
 
@@ -1524,10 +1919,12 @@ fun LayarFormKunjungan(
                 value = catatan,
                 onValueChange = { catatan = it },
                 label = { Text("Catatan Klinis Dokter (Opsional)") },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Button(
                 enabled = glukosa.toDoubleOrNull() != null,
                 onClick = {
@@ -1546,11 +1943,12 @@ fun LayarFormKunjungan(
                         )
                     )
                 },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text("Simpan & Evaluasi Kunjungan")
+                Text("Simpan & Evaluasi Kunjungan", fontWeight = FontWeight.Bold)
             }
-            TextButton(onClick = onKembali, modifier = Modifier.fillMaxWidth()) { Text("← Batal") }
         }
     }
 }
@@ -1575,24 +1973,24 @@ fun LayarKelolaAturan(
     KolektorEventUi(viewModel, snackbarHostState) {}
     LaunchedEffect(Unit) { viewModel.muatAturanKlinis() }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onKembali) { Text("← Beranda") }
-                Text("Versi: ${uiState.versiAturan}", style = MaterialTheme.typography.labelMedium, color = TealMedisPrimary)
-            }
-            Text(
-                if (isPakar) "Kurasi Aturan Klinis (Mode Pakar)" else "Pedoman & Aturan Aktif (Baca-Saja)",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        topBar = {
+            TopBarPrototipe(
+                judul = if (isPakar) "Kelola Aturan Klinis" else "Pedoman & Aturan Aktif",
+                teksKiri = "← Beranda",
+                onKiri = onKembali,
+                badgeKanan = uiState.versiAturan
             )
-            Spacer(Modifier.height(10.dp))
-
-            TabRow(selectedTabIndex = tabIndex) {
-                Tab(selected = tabIndex == 0, onClick = { tabIndex = 0 }, text = { Text("Target Glikemik") })
-                Tab(selected = tabIndex == 1, onClick = { tabIndex = 1 }, text = { Text("Logika R1–R11") })
-                Tab(selected = tabIndex == 2, onClick = { tabIndex = 2 }, text = { Text("Golongan Obat") })
-            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            SegmentedRoleSwitch(
+                selectedIndex = tabIndex,
+                labels = listOf("Target", "R1–R11", "Obat"),
+                onSelect = { tabIndex = it }
+            )
             Spacer(Modifier.height(12.dp))
 
             LazyColumn(
@@ -1601,63 +1999,65 @@ fun LayarKelolaAturan(
             ) {
                 if (tabIndex == 0) {
                     items(uiState.daftarTarget) { t ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable(enabled = isPakar) { editTarget = t },
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                        Surface(
+                            color = Color.White,
+                            border = BorderStroke(1.dp, GarisKartu),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = isPakar) { editTarget = t }
                         ) {
-                            Column(Modifier.padding(12.dp)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("${t.tipeDiabetes} • ${t.parameter} (${t.jenisWaktuAcuan})", fontWeight = FontWeight.Bold)
+                                    Text("${t.tipeDiabetes} • ${t.parameter}", fontWeight = FontWeight.Bold, color = TeksUtamaGelap, modifier = Modifier.weight(1f))
                                     if (isPakar) Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = TealMedisPrimary)
                                 }
                                 val rentang = if (t.batasBawah != null) "${t.batasBawah} – ${t.batasAtas}" else "< ${t.batasAtas}"
-                                Text("Target: $rentang • ${t.sumberPedoman}", style = MaterialTheme.typography.bodySmall)
+                                Text("${t.jenisWaktuAcuan}: $rentang", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = TealMedisPrimary)
+                                Text(t.sumberPedoman, style = MaterialTheme.typography.labelSmall, color = TeksSekunder)
                             }
                         }
                     }
                 } else if (tabIndex == 1) {
                     items(uiState.daftarPeringatan) { r ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable(enabled = isPakar) { editPeringatan = r },
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                        Surface(
+                            color = Color.White,
+                            border = BorderStroke(1.dp, GarisKartu),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = isPakar) { editPeringatan = r }
                         ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("[${r.kode}] ${r.namaPeringatan}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    Text(
-                                        if (r.statusAktif) "AKTIF" else "NONAKTIF",
-                                        color = if (r.statusAktif) Color(0xFF16A34A) else Color.Gray,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("[${r.kode}] ${r.namaPeringatan}", fontWeight = FontWeight.Bold, color = TeksUtamaGelap, modifier = Modifier.weight(1f))
+                                    BadgePrioritasKlinis(
+                                        teks = if (r.statusAktif) "AKTIF" else "NONAKTIF",
+                                        warna = if (r.statusAktif) TeksSukses else TeksSekunder
                                     )
                                 }
-                                Text("Prioritas: ${r.tingkatPrioritas} • Ambang: ${r.parameterAmbang}", style = MaterialTheme.typography.bodySmall)
-                                Text("Sumber: ${r.sumberPedoman}", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text("Prioritas: ${r.tingkatPrioritas} • Ambang: ${r.parameterAmbang}", style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
+                                Text("Sumber: ${r.sumberPedoman}", style = MaterialTheme.typography.labelSmall, color = TeksSekunder)
                             }
                         }
                     }
                 } else {
                     items(MasterObatDiabetes.sembilanGolongan) { gol ->
-                        Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(gol.namaGolongan, fontWeight = FontWeight.Bold)
-                                        Text(gol.daftarObat.joinToString(", "), style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    if (gol.id == "glinid" && isPakar) {
-                                        Switch(
-                                            checked = uiState.glinidAktif,
-                                            onCheckedChange = { viewModel.ubahStatusAktivasiGlinid(it) }
-                                        )
-                                    } else {
-                                        val aktif = gol.aktifBawaan || (gol.id == "glinid" && uiState.glinidAktif)
-                                        Text(
-                                            if (aktif) "Aktif" else "Nonaktif",
-                                            color = if (aktif) TealMedisPrimary else Color.Gray,
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
-                                    }
+                        Surface(color = Color.White, border = BorderStroke(1.dp, GarisKartu), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(gol.namaGolongan, fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
+                                    Text(gol.daftarObat.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                if (gol.id == "glinid" && isPakar) {
+                                    Switch(
+                                        checked = uiState.glinidAktif,
+                                        onCheckedChange = { viewModel.ubahStatusAktivasiGlinid(it) },
+                                        colors = SwitchDefaults.colors(checkedTrackColor = TealMedisPrimary)
+                                    )
+                                } else {
+                                    val aktif = gol.aktifBawaan || (gol.id == "glinid" && uiState.glinidAktif)
+                                    BadgePrioritasKlinis(
+                                        teks = if (aktif) "Aktif" else "Nonaktif",
+                                        warna = if (aktif) TealMedisPrimary else TeksSekunder
+                                    )
                                 }
                             }
                         }
@@ -1671,22 +2071,25 @@ fun LayarKelolaAturan(
                     value = catatanRilis,
                     onValueChange = { catatanRilis = it },
                     label = { Text("Catatan Rilis Pembaruan") },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = { viewModel.terbitkanPembaruanAturan(catatanRilis) },
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
                     Icon(Icons.Default.CloudUpload, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Terbitkan Pembaruan Aturan ke Cloud")
+                    Text("Terbitkan Pembaruan Aturan ke Cloud", fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
 
-    // Dialog Edit Target Glikemik (Mode Pakar)
     editTarget?.let { target ->
         var bawahStr by remember { mutableStateOf(target.batasBawah?.toString() ?: "") }
         var atasStr by remember { mutableStateOf(target.batasAtas.toString()) }
@@ -1694,7 +2097,9 @@ fun LayarKelolaAturan(
 
         AlertDialog(
             onDismissRequest = { editTarget = null },
-            title = { Text("Ubah Target: ${target.tipeDiabetes}") },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Ubah Target: ${target.tipeDiabetes}", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = bawahStr, onValueChange = { bawahStr = it }, label = { Text("Batas Bawah (kosongkan jika < atas)") })
@@ -1705,6 +2110,7 @@ fun LayarKelolaAturan(
             confirmButton = {
                 Button(
                     enabled = atasStr.toDoubleOrNull() != null,
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary),
                     onClick = {
                         viewModel.ubahAturanTarget(
                             target.copy(
@@ -1721,7 +2127,6 @@ fun LayarKelolaAturan(
         )
     }
 
-    // Dialog Edit Aturan Peringatan R1-R11 (Mode Pakar)
     editPeringatan?.let { rule ->
         var ambangStr by remember { mutableStateOf(rule.parameterAmbang) }
         var sumberStr by remember { mutableStateOf(rule.sumberPedoman) }
@@ -1729,7 +2134,9 @@ fun LayarKelolaAturan(
 
         AlertDialog(
             onDismissRequest = { editPeringatan = null },
-            title = { Text("Ubah Aturan [${rule.kode}]") },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Ubah Aturan [${rule.kode}]", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = ambangStr, onValueChange = { ambangStr = it }, label = { Text("Parameter Ambang") })
@@ -1741,12 +2148,13 @@ fun LayarKelolaAturan(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    viewModel.ubahAturanPeringatan(
-                        rule.copy(parameterAmbang = ambangStr, sumberPedoman = sumberStr, statusAktif = aktif)
-                    )
-                    editPeringatan = null
-                }) { Text("Simpan Draf") }
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary),
+                    onClick = {
+                        viewModel.ubahAturanPeringatan(rule.copy(parameterAmbang = ambangStr, sumberPedoman = sumberStr, statusAktif = aktif))
+                        editPeringatan = null
+                    }
+                ) { Text("Simpan Draf") }
             },
             dismissButton = { TextButton(onClick = { editPeringatan = null }) { Text("Batal") } }
         )
@@ -1789,62 +2197,92 @@ fun LayarPengaturan(
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        containerColor = BgLayarPrototipe,
+        topBar = { TopBarPrototipe(judul = "Pengaturan", teksKiri = "← Beranda", onKiri = onKeBeranda) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TextButton(onClick = onKeBeranda) { Text("← Beranda") }
-            Text("Pengaturan & Keamanan Lokal", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(authState.akunAktif?.namaLengkap ?: "-", fontWeight = FontWeight.Bold)
-                    Text("Peran: ${authState.akunAktif?.role ?: "-"} • Versi Aturan: ${uiState.versiAturanLokal}", style = MaterialTheme.typography.bodySmall)
+            Surface(color = Color.White, border = BorderStroke(1.dp, GarisKartu), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(authState.akunAktif?.namaLengkap ?: "-", fontWeight = FontWeight.Bold, color = TeksUtamaGelap)
+                        Text(
+                            "Peran: ${authState.akunAktif?.role ?: "-"} • STR: ${authState.akunAktif?.identitasLogin ?: "-"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TeksSekunder
+                        )
+                    }
+                    BadgePrioritasKlinis(teks = uiState.versiAturanLokal, warna = TeksSukses)
                 }
             }
 
-            OutlinedButton(
-                onClick = { backupLauncher.launch("GlucoMed_Backup_${System.currentTimeMillis()}.json") },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.Backup, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Cadangkan Data Lokal (.json)")
+            Surface(color = Color.White, border = BorderStroke(1.dp, GarisKartu), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Cadangan Data Lokal (SAF)", fontWeight = FontWeight.Bold, color = TeksUtamaGelap, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Simpan atau pulihkan berkas cadangan akun lokal dan data pasien langsung di penyimpanan perangkat Anda.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TeksSekunder
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { backupLauncher.launch("GlucoMed_Backup_${System.currentTimeMillis()}.json") },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Cadangkan", style = MaterialTheme.typography.labelLarge)
+                        }
+                        OutlinedButton(
+                            onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Pulihkan", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
             }
 
-            OutlinedButton(
-                onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.Restore, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Pulihkan Data dari Cadangan (.json)")
-            }
-
-            OutlinedButton(onClick = onKunciPin, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Lock, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Kunci Layar (PIN 6 Digit)")
-            }
+            KartuMenuBeranda(
+                ikon = Icons.Default.Lock,
+                ikonBg = TealMedisContainer,
+                ikonTint = TealMedisPrimary,
+                judul = "Kunci Layar (PIN 6 Digit)",
+                subjudul = "Kunci sesi aktif di perangkat ini",
+                onClick = onKunciPin
+            )
 
             OutlinedButton(
                 onClick = { tampilKonfirmasiReset = true },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MerahKritis),
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MerahKritis.copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MerahKritis, containerColor = MerahKritis.copy(alpha = 0.04f)),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Icon(Icons.Default.DeleteForever, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Atur Ulang Aplikasi (Hapus Semua Data Lokal)")
+                Text("Atur Ulang Aplikasi (Hapus Semua Data Lokal)", fontWeight = FontWeight.SemiBold)
             }
 
-            Spacer(Modifier.height(6.dp))
-            Button(onClick = { authVm.logout() }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text("Logout")
+            Button(
+                onClick = { authVm.logout() },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = TealMedisPrimary, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Text("Logout", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1854,26 +2292,204 @@ fun LayarPengaturan(
     if (tampilKonfirmasiReset) {
         AlertDialog(
             onDismissRequest = { tampilKonfirmasiReset = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(22.dp),
             title = { Text("Hapus Seluruh Data Lokal?", color = MerahKritis, fontWeight = FontWeight.Bold) },
             text = {
-                Text("Tindakan ini akan menghapus permanen seluruh akun, data pasien, dan riwayat kunjungan di perangkat ini. Pastikan Anda sudah mencadangkan data (.json) jika diperlukan.")
+                Text(
+                    "Tindakan ini akan menghapus permanen seluruh akun, data pasien, dan riwayat kunjungan di perangkat ini. Pastikan Anda sudah mencadangkan data (.json) jika diperlukan.",
+                    color = TeksSekunder
+                )
             },
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(containerColor = MerahKritis),
-                    onClick = {
-                        tampilKonfirmasiReset = false
-                        authVm.aturUlangAplikasi()
-                    }
-                ) {
-                    Text("Ya, Hapus Semua")
-                }
+                    onClick = { tampilKonfirmasiReset = false; authVm.aturUlangAplikasi() }
+                ) { Text("Ya, Hapus Semua") }
             },
-            dismissButton = {
-                TextButton(onClick = { tampilKonfirmasiReset = false }) {
-                    Text("Batal")
+            dismissButton = { TextButton(onClick = { tampilKonfirmasiReset = false }) { Text("Batal", color = TeksSekunder) } }
+        )
+    }
+}
+
+// =========================================================================
+// KOMPONEN BANTU LAYOUT PROTOTIPE
+// =========================================================================
+@Composable
+private fun TopBarPrototipe(
+    judul: String,
+    teksKiri: String,
+    onKiri: () -> Unit,
+    badgeKanan: String? = null
+) {
+    Surface(color = Color.White, shadowElevation = 1.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onKiri) {
+                Text(teksKiri, color = TeksSekunder, style = MaterialTheme.typography.labelLarge)
+            }
+            Text(judul, fontWeight = FontWeight.Bold, color = TeksUtamaGelap, style = MaterialTheme.typography.titleMedium)
+            if (badgeKanan != null) {
+                Surface(color = TealMedisContainer, shape = RoundedCornerShape(999.dp), modifier = Modifier.padding(end = 8.dp)) {
+                    Text(badgeKanan, color = TealMedisPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                }
+            } else {
+                Spacer(Modifier.width(64.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SegmentedRoleSwitch(
+    selectedIndex: Int,
+    labels: List<String>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = GarisKartu.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, GarisKartu),
+        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            labels.forEachIndexed { idx, label ->
+                val aktif = selectedIndex == idx
+                Surface(
+                    color = if (aktif) Color.White else Color.Transparent,
+                    shadowElevation = if (aktif) 2.dp else 0.dp,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f).clickable { onSelect(idx) }
+                ) {
+                    Text(
+                        text = label,
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (aktif) TealMedisPrimary else TeksSekunder,
+                        modifier = Modifier.padding(vertical = 9.dp)
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HeaderBerandaMelengkung(
+    sapaan: String,
+    judul: String,
+    warnaLatar: Color,
+    aksiKanan: @Composable () -> Unit,
+    kontenBawah: @Composable () -> Unit
+) {
+    Surface(
+        color = warnaLatar,
+        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.statusBarsPadding().padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(sapaan, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.78f))
+                    Text(judul, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                aksiKanan()
+            }
+            kontenBawah()
+        }
+    }
+}
+
+@Composable
+private fun KartuMetrikHeader(label: String, nilai: String, modifier: Modifier = Modifier) {
+    Surface(
+        color = Color.White.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f))
+            Text(nilai, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun KartuMenuBeranda(
+    ikon: ImageVector,
+    ikonBg: Color,
+    ikonTint: Color,
+    judul: String,
+    subjudul: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = Color.White,
+        border = BorderStroke(1.dp, GarisKartu),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(color = ikonBg, shape = RoundedCornerShape(14.dp), modifier = Modifier.size(44.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(ikon, contentDescription = null, tint = ikonTint, modifier = Modifier.size(22.dp))
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(judul, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, color = TeksUtamaGelap)
+                Text(subjudul, style = MaterialTheme.typography.bodySmall, color = TeksSekunder)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TeksSekunder)
+        }
+    }
+}
+
+@Composable
+private fun KartuPrivasiLokal() {
+    Surface(
+        color = GarisKartu.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, GarisKartu),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = TeksSukses, modifier = Modifier.size(18.dp))
+            Text(
+                "Privasi Rekam Medis Terjaga: Seluruh identitas dan catatan pasien tersimpan lokal di perangkat Anda.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TeksSekunder
+            )
+        }
+    }
+}
+
+@Composable
+private fun BadgePrioritasKlinis(teks: String, warna: Color) {
+    Surface(
+        color = warna.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, warna.copy(alpha = 0.25f)),
+        shape = RoundedCornerShape(999.dp)
+    ) {
+        Text(
+            teks,
+            color = warna,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }
