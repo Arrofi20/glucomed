@@ -57,8 +57,8 @@ class AutentikasiViewModel(
                 gelar = gelar.trim().takeIf { it.isNotBlank() },
                 role = PeranAkun.DOKTER.name,
                 identitasLogin = noStr.trim(),
-                hashKataSandi = KeamananKriptografi.hashSha256DenganSalt(sandi, salt),
-                hashPIN = KeamananKriptografi.hashSha256DenganSalt(pin, salt),
+                hashKataSandi = KeamananKriptografi.hashDenganSalt(sandi, salt),
+                hashPIN = KeamananKriptografi.hashDenganSalt(pin, salt),
                 salt = salt
             )
             val tersimpan = authRepo.registrasiAkun(akun).getOrThrow()
@@ -78,9 +78,9 @@ class AutentikasiViewModel(
             val akun = Akun(
                 namaLengkap = nama.trim(),
                 role = PeranAkun.PAKAR.name,
-                identitasLogin = KeamananKriptografi.hashIdentitasPakar(kodeAktivasi),
-                hashKataSandi = KeamananKriptografi.hashSha256DenganSalt(sandi, salt),
-                hashPIN = KeamananKriptografi.hashSha256DenganSalt(pin, salt),
+                identitasLogin = KeamananKriptografi.hashSha256(kodeAktivasi.trim().uppercase()),
+                hashKataSandi = KeamananKriptografi.hashDenganSalt(sandi, salt),
+                hashPIN = KeamananKriptografi.hashDenganSalt(pin, salt),
                 salt = salt
             )
             val tersimpan = authRepo.registrasiAkun(akun).getOrThrow()
