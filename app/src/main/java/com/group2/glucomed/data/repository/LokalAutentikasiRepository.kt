@@ -25,20 +25,29 @@ class LokalAutentikasiRepository(
         return runCatching {
             val trimmed = identitas.trim()
             val akunDokter = akunDao.cariByIdentitas(trimmed)
-            val akunPakar = akunDao.cariByIdentitas(KeamananKriptografi.hashIdentitasPakar(trimmed))
+            val akunPakar = akunDao.cariByIdentitas(
+                KeamananKriptografi.hashSha256(trimmed.uppercase())
+            )
             val targetAkun = akunDokter ?: akunPakar
-                ?: throw IllegalArgumentException("Akun tidak ditemukan di perangkat ini.")
+            ?: throw IllegalArgumentException("Akun tidak ditemukan di perangkat ini.")
 
-            val hashInput = KeamananKriptografi.hashSha256DenganSalt(sandi, targetAkun.salt)
-            require(hashInput == targetAkun.hashKataSandi) { "Kata sandi tidak sesuai." }
+            val cocok = KeamananKriptografi.verifikasiHash(
+                input = sandi,
+                salt = targetAkun.salt,
+                hashTersimpan = targetAkun.hashKataSandi
+            )
+            require(cocok) { "Kata sandi tidak sesuai." }
             targetAkun
         }
     }
 
     override suspend fun verifikasiPin(akunId: Long, pin: String): Boolean {
         val akun = akunDao.cariById(akunId) ?: return false
-        val hashPinInput = KeamananKriptografi.hashSha256DenganSalt(pin, akun.salt)
-        return hashPinInput == akun.hashPIN
+        return KeamananKriptografi.verifikasiHash(
+            input = pin,
+            salt = akun.salt,
+            hashTersimpan = akun.hashPIN
+        )
     }
 
     override suspend fun validasiKodeAktivasiPakar(kode: String): Boolean =
@@ -48,16 +57,18 @@ class LokalAutentikasiRepository(
         return runCatching {
             val trimmed = identitas.trim()
             val akun = akunDao.cariByIdentitas(trimmed)
-                ?: akunDao.cariByIdentitas(KeamananKriptografi.hashIdentitasPakar(trimmed))
+                ?: akunDao.cariByIdentitas(KeamananKriptografi.hashSha256(trimmed.uppercase()))
                 ?: throw IllegalArgumentException("Akun tidak ditemukan.")
 
-            val hashPin = KeamananKriptografi.hashSha256DenganSalt(pin, akun.salt)
-            require(hashPin == akun.hashPIN) { "PIN keamanan 6 digit tidak sesuai." }
+            val pinValid = KeamananKriptografi.verifikasiHash(pin, akun.salt, akun.hashPIN)
+            require(pinValid) { "PIN keamanan 6 digit tidak sesuai." }
 
             val saltBaru = KeamananKriptografi.buatSalt()
-            val hashSandiBaru = KeamananKriptografi.hashSha256DenganSalt(sandiBaru, saltBaru)
-            val hashPinBaru = KeamananKriptografi.hashSha256DenganSalt(pin, saltBaru)
-            akunDao.updateAkun(akun.copy(salt = saltBaru, hashKataSandi = hashSandiBaru, hashPIN = hashPinBaru))
+            val hashSandiBaru = KeamananKriptografi.hashDenganSalt(sandiBaru, saltBaru)
+            val hashPinBaru = KeamananKriptografi.hashDenganSalt(pin, saltBaru)
+            akunDao.updateAkun(
+                akun.copy(salt = saltBaru, hashKataSandi = hashSandiBaru, hashPIN = hashPinBaru)
+            )
         }
     }
 
