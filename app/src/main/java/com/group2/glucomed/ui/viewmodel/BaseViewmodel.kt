@@ -16,18 +16,28 @@ abstract class BaseViewModel : ViewModel() {
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _pesanError = MutableStateFlow<String?>(null)
+    val pesanError: StateFlow<String?> = _pesanError.asStateFlow()
+
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent: SharedFlow<UiEvent> = _uiEvent.asSharedFlow()
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         _isLoading.value = false
+        val msg = throwable.message ?: "Terjadi kesalahan sistem."
+        _pesanError.value = msg
         viewModelScope.launch {
-            _uiEvent.emit(UiEvent.TampilkanPesan(throwable.message ?: "Terjadi kesalahan sistem."))
+            _uiEvent.emit(UiEvent.TampilkanPesan(msg))
         }
+    }
+
+    fun bersihkanError() {
+        _pesanError.value = null
     }
 
     protected fun jalankanTugasAman(blok: suspend () -> Unit) {
         viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
+            _pesanError.value = null
             _isLoading.value = true
             try {
                 blok()
