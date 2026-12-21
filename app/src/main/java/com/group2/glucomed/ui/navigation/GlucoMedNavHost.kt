@@ -74,19 +74,33 @@ fun GlucoMedNavHost(
             } else {
                 LayarBerandaDokter(
                     dokter = authState.akunAktif,
+                    pasienVm = pasienVm,
                     pengaturanVm = pengaturanVm,
                     onKeDaftarPasien = { navController.navigate("daftar_pasien") },
                     onKeLihatAturan = { navController.navigate("kelola_aturan") },
-                    onKePengaturan = { navController.navigate("pengaturan") }
+                    onKePengaturan = { navController.navigate("pengaturan") },
+                    onKunciPin = {
+                        authVm.kunciLayar()
+                        navController.navigate("buka_kunci_pin") {
+                            popUpTo("beranda_dokter") { inclusive = true }
+                        }
+                    }
                 )
             }
         }
         composable("beranda_pakar") {
             LayarBerandaPakar(
                 pakar = authState.akunAktif,
+                pakarVm = pakarVm,
                 pengaturanVm = pengaturanVm,
                 onKeKelolaAturan = { navController.navigate("kelola_aturan") },
-                onKePengaturan = { navController.navigate("pengaturan") }
+                onKePengaturan = { navController.navigate("pengaturan") },
+                onKunciPin = {
+                    authVm.kunciLayar()
+                    navController.navigate("buka_kunci_pin") {
+                        popUpTo("beranda_pakar") { inclusive = true }
+                    }
+                }
             )
         }
         composable("daftar_pasien") {
@@ -102,7 +116,11 @@ fun GlucoMedNavHost(
                     onPilihPasien = { id -> navController.navigate("ringkasan_pasien/$id") },
                     onTambahPasien = { navController.navigate("form_pasien") },
                     onKePengaturan = { navController.navigate("pengaturan") },
-                    onKembali = { navController.popBackStack() }
+                    onKembali = {
+                        navController.navigate("beranda_dokter") {
+                            popUpTo("beranda_dokter") { inclusive = true }
+                        }
+                    }
                 )
             }
         }
@@ -137,7 +155,11 @@ fun GlucoMedNavHost(
                 viewModel = pasienVm,
                 onTambahKunjungan = { navController.navigate("form_kunjungan/$idPasien") },
                 onUbahPasien = { navController.navigate("form_pasien?idPasien=$idPasien") },
-                onKembali = { navController.popBackStack() }
+                onKembali = {
+                    navController.navigate("daftar_pasien") {
+                        popUpTo("daftar_pasien") { inclusive = true }
+                    }
+                }
             )
         }
         composable(
@@ -174,6 +196,9 @@ fun GlucoMedNavHost(
                 pengaturanVm = pengaturanVm,
                 onKunciPin = {
                     authVm.kunciLayar()
+                    navController.navigate("buka_kunci_pin") {
+                        popUpTo(0) { inclusive = true }
+                    }
                 },
                 onKeBeranda = {
                     val tujuan = if (authState.akunAktif?.role == PeranAkun.PAKAR.name) "beranda_pakar" else "beranda_dokter"

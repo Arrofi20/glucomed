@@ -5,26 +5,32 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val TealMedisPrimary = Color(0xFF0F4C5C)
-val TealMedisContainer = Color(0xFFE6F2F5)
-val SlateBackground = Color(0xFFF8FAFC)
-val MerahKritis = Color(0xFFDC2626)
-val AmberPerhatian = Color(0xFFD97706)
-val BiruInformasi = Color(0xFF0284C7)
+val SlateBackground = Slate50
 
 private val GlucoMedColorScheme = lightColorScheme(
     primary = TealMedisPrimary,
     onPrimary = Color.White,
     primaryContainer = TealMedisContainer,
     onPrimaryContainer = TealMedisPrimary,
-    background = SlateBackground,
-    surface = Color.White
+    secondary = Teal700,
+    onSecondary = Color.White,
+    background = Slate50,
+    onBackground = Slate900,
+    surface = Color.White,
+    onSurface = Slate900,
+    surfaceVariant = Slate100,
+    onSurfaceVariant = Slate600,
+    outline = Slate300,
+    outlineVariant = Slate200,
+    error = MerahKritis,
+    onError = Color.White
 )
 
 @Composable
 fun GlucoMedTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = GlucoMedColorScheme,
+        typography = Typography,
         content = content
     )
 }
