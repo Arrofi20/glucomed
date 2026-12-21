@@ -10,19 +10,22 @@ data class TargetIndividual(
     val batasAtas: Double,
     val alasanKlinis: String
 ) {
-    fun toJson(): String = JSONObject().apply {
-        put("aktif", aktif)
-        put("parameter", parameter)
-        put("jenisWaktu", jenisWaktu ?: "")
-        put("batasBawah", batasBawah ?: JSONObject.NULL)
-        put("batasAtas", batasAtas)
-        put("alasanKlinis", alasanKlinis)
-    }.toString()
+    fun toJson(): String {
+        fun esc(s: String): String = s
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+            .replace("\t", "\\t")
+        val jw = esc(jenisWaktu ?: "")
+        val bb = batasBawah?.toString() ?: "null"
+        return """{"aktif":$aktif,"parameter":"${esc(parameter)}","jenisWaktu":"$jw","batasBawah":$bb,"batasAtas":$batasAtas,"alasanKlinis":"${esc(alasanKlinis)}"}"""
+    }
 
     companion object {
         fun fromJson(raw: String?): TargetIndividual? {
             if (raw.isNullOrBlank()) return null
-            return runCatching {
+            val fromAndroid = runCatching {
                 val obj = JSONObject(raw)
                 TargetIndividual(
                     aktif = obj.optBoolean("aktif", true),
@@ -31,6 +34,30 @@ data class TargetIndividual(
                     batasBawah = if (obj.isNull("batasBawah")) null else obj.getDouble("batasBawah"),
                     batasAtas = obj.getDouble("batasAtas"),
                     alasanKlinis = obj.getString("alasanKlinis")
+                )
+            }.getOrNull()
+            if (fromAndroid != null) return fromAndroid
+
+            return runCatching {
+                fun strVal(key: String): String? {
+                    val m = Regex(""""$key"\s*:\s*"((?:\\.|[^"\\])*)"""").find(raw) ?: return null
+                    return m.groupValues[1]
+                        .replace("\\\"", "\"")
+                        .replace("\\\\", "\\")
+                        .replace("\\n", "\n")
+                }
+                fun numVal(key: String): Double? {
+                    val m = Regex(""""$key"\s*:\s*(null|-?\d+(?:\.\d+)?)""").find(raw) ?: return null
+                    return if (m.groupValues[1] == "null") null else m.groupValues[1].toDouble()
+                }
+                val aktifVal = Regex(""""aktif"\s*:\s*(true|false)""").find(raw)?.groupValues?.get(1)?.toBoolean() ?: true
+                TargetIndividual(
+                    aktif = aktifVal,
+                    parameter = strVal("parameter") ?: return null,
+                    jenisWaktu = strVal("jenisWaktu")?.takeIf { it.isNotBlank() },
+                    batasBawah = numVal("batasBawah"),
+                    batasAtas = numVal("batasAtas") ?: return null,
+                    alasanKlinis = strVal("alasanKlinis") ?: ""
                 )
             }.getOrNull()
         }
