@@ -35,6 +35,10 @@ abstract class BaseViewModel : ViewModel() {
         _pesanError.value = null
     }
 
+    fun tampilkanPesan(pesan: String) {
+        _pesanError.value = pesan
+    }
+
     protected fun jalankanTugasAman(blok: suspend () -> Unit) {
         viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
             _pesanError.value = null
