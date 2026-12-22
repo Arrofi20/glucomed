@@ -171,7 +171,7 @@ fun DialogCadanganDanPembaruan(
                             modifier = Modifier.weight(1f)
                         )
                         PrimaryButton(
-                            text = "Terapkan Sekarang",
+                            text = "Terapkan",
                             onClick = { pengaturanVm.terapkanPembaruanAturan() },
                             height = 44.dp,
                             fontSize = 13.sp,
