@@ -16,3 +16,4 @@
 *.jks
 *.keystore
 keystore.properties
+Add-Content -Path .gitignore -Value "`n.kotlin/`n.idea/inspectionProfiles/"
