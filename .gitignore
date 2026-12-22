@@ -1,4 +1,4 @@
-*.iml
+﻿*.iml
 .gradle
 /local.properties
 /.idea/caches
@@ -17,4 +17,5 @@
 *.keystore
 keystore.properties
 .kotlin/
-.idea/inspectionProfiles/.idea/
+.idea/inspectionProfiles/
+.idea/
