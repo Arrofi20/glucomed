@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "ISI_PROJECT_NUMBER_DISINI",
+    "project_id": "ISI_PROJECT_ID_DISINI",
+    "storage_bucket": "ISI_STORAGE_BUCKET_DISINI"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "ISI_MOBILESDK_APP_ID_DISINI",
+        "android_client_info": {
+          "package_name": "com.group2.glucomed"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "ISI_API_KEY_ANDROID_DISINI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
