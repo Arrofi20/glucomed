@@ -1,6 +1,6 @@
 # GlucoMed
 
-GlucoMed adalah aplikasi Android pendukung keputusan klinis (Clinical Decision Support System) berbasis pedoman nasional (PNPK & PERKENI) untuk membantu pemantauan dan tata laksana pasien diabetes secara terstruktur.
+GlucoMed adalah aplikasi Android pendukung keputusan klinis (Clinical Decision Support System) berbasis pedoman nasional (PNPK & PERKENI) serta IDAI dan POGI untuk membantu pemantauan dan tata laksana pasien diabetes secara terstruktur.
 
 Disclaimer Klinis GlucoMed berfungsi sebagai sistem pendukung keputusan klinis berbasis pedoman, bukan pengganti penilaian klinis dokter maupun alat diagnosis otomatis.
 
