@@ -14,3 +14,4 @@ app/google-services.json
 keystore.properties
 *.apk
 *.aab
+.kotlin/
