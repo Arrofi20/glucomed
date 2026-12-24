@@ -71,5 +71,6 @@ Disclaimer Klinis GlucoMed berfungsi sebagai sistem pendukung keputusan klinis b
 
 1. Clone repositori
    ```bash
-   git clone [httpsgithub.comArrofi20glucomed.git](httpsgithub.comArrofi20glucomed.git)
+   git clone https://github.com/Arrofi20/glucomed.git
    cd glucomed
+   ```
